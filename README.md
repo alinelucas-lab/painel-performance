@@ -1,42 +1,73 @@
-# Consulta Histórico
+# Painel de Performance — Febracis
 
-Dashboard de reincidência de alunos por curso e turma — Febracis.
+Dashboard web de vendas do Fechamento CIS 253, com atualização imediata ao abrir.
 
-**Link:** https://consulta-historico.vercel.app
+**Link público:** https://painel-performance-dados11.vercel.app  
+**GitHub:** https://github.com/alinelucas-lab/painel-performance  
+**Vercel:** `dados11/painel-performance`
 
-## O que faz
+## O que mudou em relação ao painel Python
 
-A partir de um **curso/turma base**, calcula o percentual e a quantidade de alunos que:
+- não usa mais Python, Excel/pickle, Base Unificada local nem imagem no Drive;
+- não espera 10 minutos: a API consulta o Salesforce a cada abertura/atualização;
+- todos os filtros são editáveis na tela;
+- metas e audiências continuam vindo da aba **PITCH** da planilha Google;
+- inclui tabela por produto, rosca de meta, ranking volume × conversão, evolução diária, unidades e insights automáticos.
 
-1. **Já fez o curso comparado** (com opção de incluir variações, ex.: CIS, CISFM, CISAS);
-2. **Fez outro curso** (diferente do base e do comparado);
-3. **Está fazendo pela primeira vez em qualquer curso** da história.
+## Filtros na tela
 
-Também permite filtrar a **turma comparada** e ver a lista de alunos classificados em cada faixa.
+| Filtro | Finalidade |
+| --- | --- |
+| `dataInicio` / `dataFim` | período do `PedidoCispay__r.CreatedDate` (horário de Brasília) |
+| `promocao` | `LIKE` no nome da promoção (padrão `%PITCH CIS 253%`) |
+| `curso` | `LIKE` no nome do produto (padrão `%`) |
+| `excecaoCurso` | exceção que entra independente da promoção (`%FAMÍLIA VIEIRA EM ALTO MAR%`) |
+| `limiteDentro` | última data considerada “dentro do evento” |
+| `inicioPos` / `fimPos` | intervalo considerado “pós evento” |
 
-## Regras de negócio (mesmas do relatório manual)
-
-Fases consideradas:
-
-- `Aprovada`, `Aprovada Parcial`, `Pag. Parcial`, `Mod.Online-Presencial`, `Mod.Presencial-Online`
-
-Tipos de matrícula excluídos:
-
-- `27`, `141`, `135`, `35`, `89`
+Use `%` como curinga do Salesforce. O botão **Restaurar padrão** volta aos valores originais do script.
 
 ## Arquitetura
 
-- Next.js (App Router) + TypeScript
-- `app/api/consulta/route.ts` → consultas ao Salesforce (credenciais apenas na Vercel, como Secrets)
-- `lib/salesforce.ts` → login OAuth com cache de token
-- Deploy automático via GitHub → Vercel
+- Next.js (App Router) + TypeScript + Recharts
+- `app/api/painel/route.ts` → API em `/api/painel`, sem cache (`no-store`)
+- `lib/salesforce.ts` → OAuth `client_credentials` com cache de token
+- `lib/google.ts` → leitura da aba `PITCH` via service account
+- `lib/painel.ts` → SOQL, conversão de moeda, agrupamento e cálculos
+- deploy automático via GitHub → Vercel
+
+## Regras replicadas do script original
+
+- objeto: `ItemPedidoCispay__c`
+- `Status__c NOT IN ('Cancelado','Pendente')`
+- `NOT Produto__r.Name LIKE '%LIVRO%'`
+- `ValorPago__c != 0` e `ValorPago__c != null`
+- promoção informada, com `NOT LIKE '%UPGRADE%'`
+- exceção: `FAMÍLIA VIEIRA EM ALTO MAR`
+- conversão: `USD 5,66`, `EUR 6,42`, `AOA 0,00518382352941176`, `PYG 0,0007106`
+- produtos: `LIVRÃO`, `ME INTEGRAL`, `ME ENTRADA`, `CIS MENTORING`, `MÉTODO CIS GLOBAL`, `REVOLUTION`, `BB ENTRADA`, `BB INTEGRAL`, `NAVIO FAMILIA VIEIRA`
+
+## Variáveis de ambiente
+
+Configuradas como **Secrets** na Vercel (Production e Preview). Nunca commitar `.env.local`.
+
+- `SF_LOGIN_URL`
+- `SF_CLIENT_ID`
+- `SF_CLIENT_SECRET`
+- `GOOGLE_CREDENTIALS` (JSON da service account em uma linha)
 
 ## Desenvolvimento local
 
 ```bash
 npm ci
-cp .env.local.example .env.local  # preencher com as credenciais
+# crie .env.local com as 4 variáveis acima
 npm run dev
 ```
 
-Variáveis necessárias: `SF_LOGIN_URL`, `SF_CLIENT_ID`, `SF_CLIENT_SECRET`.
+Acesse `http://localhost:3000`. Para validar somente a API:
+
+```bash
+curl "http://localhost:3000/api/painel"
+```
+
+Autor dos commits: `Aline Holanda Lucas <alinelucas-lab@users.noreply.github.com>`.
