@@ -12,7 +12,9 @@ Dashboard web de vendas do Fechamento CIS 253, com atualização imediata ao abr
 - não espera 10 minutos: a API consulta o Salesforce a cada abertura/atualização;
 - todos os filtros são editáveis na tela;
 - metas e audiências continuam vindo da aba **PITCH** da planilha Google;
-- inclui tabela por produto, rosca de meta, ranking volume × conversão, evolução diária, unidades e insights automáticos.
+- inclui tabela por produto, rosca de meta, ranking volume × conversão, evolução diária, unidades e insights automáticos;
+- usa a logo oficial em `public/logo.png` e a paleta do painel foi ajustada para acompanhar a identidade visual (azul-marinho e dourado);
+- a seção **Análise das vendas** aparece no topo, logo abaixo do cabeçalho.
 
 ## Filtros na tela
 

@@ -75,7 +75,10 @@ const porc = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits
 
 function Cartao({ titulo, valor, detalhe, cor }: { titulo: string; valor: string; detalhe: string; cor: string }) {
   return (
-    <div className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <div
+      className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
+      style={{ borderTop: `3px solid ${COR.destaque}` }}
+    >
       <div className="truncate text-[10px] font-bold uppercase tracking-wider" style={{ color: COR.suave }}>
         {titulo}
       </div>
