@@ -19,9 +19,9 @@ import { FILTROS_PADRAO, type Filtros } from "@/lib/filtros";
 
 const COR = {
   fundo: "#F4F6FA",
-  primaria: "#0F2042",
-  secundaria: "#1A365D",
-  destaque: "#FAB005",
+  primaria: "#000D24",
+  secundaria: "#00172D",
+  destaque: "#F1C44B",
   ok: "#2B8A3E",
   atencao: "#D9480F",
   texto: "#212529",
@@ -180,11 +180,23 @@ export default function Home() {
     <main className="min-h-screen p-3 md:p-5" style={{ background: COR.fundo, color: COR.texto }}>
       <header
         className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-4 text-white shadow-sm"
-        style={{ background: COR.primaria }}
+        style={{
+          background: `linear-gradient(120deg, ${COR.primaria}, ${COR.secundaria})`,
+          borderBottom: `4px solid ${COR.destaque}`,
+        }}
       >
-        <div>
-          <h1 className="text-lg font-bold tracking-wide md:text-2xl">PAINEL DE PERFORMANCE</h1>
-          <p className="text-[11px] text-white/70">Fechamento CIS 253 · São Paulo — dados diretos do Salesforce</p>
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Logo Febracis"
+            className="h-14 w-auto rounded-lg object-contain"
+            style={{ backgroundColor: COR.primaria }}
+          />
+          <div>
+            <h1 className="text-lg font-bold tracking-wide md:text-2xl">PAINEL DE PERFORMANCE</h1>
+            <p className="text-[11px] text-white/70">Fechamento CIS 253 · São Paulo — dados diretos do Salesforce</p>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
@@ -201,6 +213,34 @@ export default function Home() {
           </button>
         </div>
       </header>
+
+      {dados && (
+        <section
+          className="mb-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
+          style={{ borderTop: `4px solid ${COR.destaque}` }}
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wide" style={{ color: COR.primaria }}>
+              Análise das vendas
+            </h2>
+            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: COR.destaque }}>
+              Resumo executivo
+            </span>
+          </div>
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {dados.insights.map((texto, i) => (
+              <li
+                key={i}
+                className="flex gap-2 rounded-lg px-3 py-2 text-[12px]"
+                style={{ background: i % 2 ? "#F8F9FA" : "#EBF8FF" }}
+              >
+                <span style={{ color: COR.destaque }}>▸</span>
+                <span>{texto}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mb-4 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -404,22 +444,6 @@ export default function Home() {
             </div>
           </section>
 
-          <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-            <h2 className="mb-3 text-xs font-bold uppercase tracking-wide" style={{ color: COR.primaria }}>
-              Análise das vendas
-            </h2>
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              {dados.insights.map((texto, i) => (
-                <li key={i} className="flex gap-2 rounded-lg px-3 py-2 text-[12px]" style={{ background: i % 2 ? "#F8F9FA" : "#EBF8FF" }}>
-                  <span style={{ color: COR.destaque }}>▸</span>
-                  <span>{texto}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[10px]" style={{ color: COR.suave }}>
-              Fonte: Salesforce (ItemPedidoCispay__c) · metas e audiências: planilha Google aba PITCH · regras: fases/promoções e conversão de moeda do script original · filtros aplicados em tempo-real.
-            </p>
-          </section>
         </>
       )}
     </main>
