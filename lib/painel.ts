@@ -255,7 +255,10 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
   const totalFatPos = soma("fatPos");
   const totalFaturamento = soma("faturamento");
   const totalMeta = soma("metaFat");
-  const totalAudiencia = soma("audiencia");
+  // A audiência geral não é a soma das audiências aplicadas por produto.
+  // Ela é um valor fixo da planilha (coluna "Aud. Total"), atualmente 11.389.
+  const totalAudiencia =
+    metas.find((m) => m.audienciaTotal > 0)?.audienciaTotal ?? 11389;
 
   // Usa somente os grupos que pertencem aos 9 produtos do painel, para que
   // diário, unidades e tabela estejam sempre consistentes com o TOTAL GERAL.
@@ -312,7 +315,7 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
     insights.push("Todos os produtos com meta atingiram ou superaram 100%.");
   }
   const conversaoGeral = totalAudiencia ? totalVolume / totalAudiencia * 100 : 0;
-  insights.push(`Conversão média ponderada pela audiência: ${conversaoGeral.toFixed(2)}% (${fmtNum(totalVolume)} vendas sobre ${fmtNum(totalAudiencia)} de audiência).`);
+  insights.push(`Conversão geral: ${conversaoGeral.toFixed(2)}% (${fmtNum(totalVolume)} vendas sobre ${fmtNum(totalAudiencia)} de audiência geral).`);
 
   return {
     atualizadoEm: new Date().toISOString(),

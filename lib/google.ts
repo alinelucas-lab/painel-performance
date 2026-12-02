@@ -6,6 +6,7 @@ const ABA_METAS = "PITCH";
 export type MetaProduto = {
   produto: string;
   audiencia: number;
+  audienciaTotal: number;
   metaFat: number;
   metaConversao: number;
   metaVendas: number;
@@ -79,6 +80,7 @@ export async function carregarMetas(): Promise<MetaProduto[]> {
   const col = (nome: string) => cabecalhos.findIndex((h) => h === normalizar(nome));
   const iProduto = col("Produto");
   const iAud = col("Aud Aplicada");
+  const iAudTotal = col("Aud. Total");
   const iMetaFat = col("Meta Fat ($)");
   const iMetaConv = col("Meta Conversão");
   const iMetaVendas = col("Meta Vendas");
@@ -88,6 +90,7 @@ export async function carregarMetas(): Promise<MetaProduto[]> {
     .map((linha) => ({
       produto: String(linha[iProduto] ?? "").trim(),
       audiencia: numeroBrasileiro(linha[iAud]),
+      audienciaTotal: numeroBrasileiro(linha[iAudTotal]),
       metaFat: metaFinanceira(linha[iMetaFat]),
       metaConversao: numeroBrasileiro(linha[iMetaConv]),
       metaVendas: numeroBrasileiro(linha[iMetaVendas]),

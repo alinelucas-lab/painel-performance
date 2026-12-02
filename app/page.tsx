@@ -299,7 +299,7 @@ export default function Home() {
             <Cartao titulo="Faturamento total" valor={moeda(dados.totais.faturamento)} detalhe="dentro + pós evento" cor={COR.primaria} />
             <Cartao titulo="% da meta" valor={porc(dados.totais.perfMeta)} detalhe={`meta ${moeda(dados.totais.metaFat)}`} cor={dados.totais.perfMeta >= 100 ? COR.ok : COR.atencao} />
             <Cartao titulo="Volume de vendas" valor={num(dados.totais.volume)} detalhe={`${num(dados.registrosBrutos)} itens no Salesforce`} cor={COR.secundaria} />
-            <Cartao titulo="Conversão média" valor={porc(dados.totais.conversao)} detalhe={`audiência ${num(dados.totais.audiencia)}`} cor={COR.destaque} />
+            <Cartao titulo="Conversão geral" valor={porc(dados.totais.conversao)} detalhe={`audiência geral ${num(dados.totais.audiencia)}`} cor={COR.destaque} />
             <Cartao titulo="Ticket médio" valor={moedaCent(dados.totais.ticketMedio)} detalhe="por venda" cor={COR.suave} />
           </section>
 
