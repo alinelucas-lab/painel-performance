@@ -46,8 +46,8 @@ Use `%` como curinga do Salesforce. O botão **Restaurar padrão** volta aos val
 - `NOT Produto__r.Name LIKE '%LIVRO%'`
 - `ValorPago__c != 0` e `ValorPago__c != null`
 - promoção informada, com `NOT LIKE '%UPGRADE%'`
-- exceção: `FAMÍLIA VIEIRA EM ALTO MAR`
-- conversão: `USD 5,66`, `EUR 6,42`, `AOA 0,00518382352941176`, `PYG 0,0007106`
+- exceção: `FAMÍLIA VIEIRA EM ALTO MAR` entra até o fim do evento ou no pós-evento com a promoção informada
+- conversão: `CRC 0,011`, `JPY 0,032`, `PYG 0,0009184`, `USD 5,66`, `AOA 0,004824561`, `EUR 6,15` e `BRL 1`
 - produtos: `LIVRÃO`, `ME INTEGRAL`, `ME ENTRADA`, `CIS MENTORING`, `MÉTODO CIS GLOBAL`, `REVOLUTION`, `BB ENTRADA`, `BB INTEGRAL`, `NAVIO FAMILIA VIEIRA`
 
 ## Variáveis de ambiente

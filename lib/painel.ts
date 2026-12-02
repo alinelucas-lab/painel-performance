@@ -43,10 +43,13 @@ export type DadosPainel = {
 };
 
 const TAXAS: Record<string, number> = {
+  CRC: 0.011,
+  BRL: 1,
+  JPY: 0.032,
+  PYG: 0.0009184,
   USD: 5.66,
-  EUR: 6.42,
-  AOA: 0.00518382352941176,
-  PYG: 0.0007106,
+  AOA: 0.004824561,
+  EUR: 6.15,
 };
 
 const CURSOS_ENTRADA = [
@@ -122,7 +125,8 @@ function dataBrasilia(iso: string): string {
 }
 
 function converterMoeda(valor: number, moeda: string): number {
-  return valor * (TAXAS[moeda] ?? 1);
+  const codigo = (moeda ?? "BRL").toString().trim().toUpperCase();
+  return valor * (TAXAS[codigo] ?? 1);
 }
 
 function classificarPeriodo(data: string, filtros: Filtros): string {
@@ -150,10 +154,23 @@ function montarSoql(f: Filtros): string {
             AND PedidoCispay__r.ValorPago__c != 0
             AND PedidoCispay__r.ValorPago__c != null
             AND (
-              (Produto__r.Name LIKE ${like(f.curso)}
-               AND Promocao__r.Name LIKE ${like(f.promocao)}
-               AND (NOT Promocao__r.Name LIKE '%UPGRADE%'))
-              OR (Produto__r.Name LIKE ${like(f.excecaoCurso)})
+              (
+                Produto__r.Name LIKE ${like(f.curso)}
+                AND Promocao__r.Name LIKE ${like(f.promocao)}
+                AND (NOT Promocao__r.Name LIKE '%UPGRADE%')
+              )
+              OR
+              (
+                Produto__r.Name LIKE ${like(f.excecaoCurso)}
+                AND PedidoCispay__r.CreatedDate <= ${dataUtc(f.limiteDentro, true)}
+              )
+              OR
+              (
+                Produto__r.Name LIKE ${like(f.excecaoCurso)}
+                AND PedidoCispay__r.CreatedDate >= ${dataUtc(f.inicioPos)}
+                AND Promocao__r.Name LIKE ${like(f.promocao)}
+                AND (NOT Promocao__r.Name LIKE '%UPGRADE%')
+              )
             )`;
 }
 
