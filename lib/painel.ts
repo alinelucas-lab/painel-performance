@@ -21,6 +21,15 @@ export type LinhaProduto = {
   ticketMedio: number;
 };
 
+export type Duplicidade = {
+  cliente: string;
+  curso: string;
+  dataHora: string;
+  promocoes: string[];
+  ids: string[];
+  repeticoes: number;
+};
+
 export type DadosPainel = {
   atualizadoEm: string;
   filtros: Filtros;
@@ -39,6 +48,7 @@ export type DadosPainel = {
   };
   diario: Array<{ data: string; volume: number; faturamento: number; dentro: number; pos: number }>;
   unidades: Array<{ unidade: string; volume: number; faturamento: number }>;
+  duplicidades: Duplicidade[];
   insights: string[];
 };
 
@@ -80,10 +90,12 @@ type RegistroSF = {
   Promocao__r?: { Name?: string | null } | null;
   PedidoCispay__r?: {
     Id?: string | null;
+    CreatedDate?: string | null;
     ValorPago__c?: number | null;
     Status__c?: string | null;
     CurrencyIsoCode?: string | null;
     Unidade__r?: { Name?: string | null } | null;
+    Cliente__r?: { Name?: string | null } | null;
   } | null;
 };
 
@@ -144,8 +156,8 @@ function definirTipoPagamento(curso: string, valor: number): string {
 
 function montarSoql(f: Filtros): string {
   return `SELECT Id, Venda__c, CreatedDate, Quantidade__c, Produto__r.Name, Promocao__r.Name,
-          PedidoCispay__r.Id, PedidoCispay__r.ValorPago__c, PedidoCispay__r.Status__c,
-          PedidoCispay__r.CurrencyIsoCode, PedidoCispay__r.Unidade__r.Name
+          PedidoCispay__r.Id, PedidoCispay__r.CreatedDate, PedidoCispay__r.ValorPago__c, PedidoCispay__r.Status__c,
+          PedidoCispay__r.CurrencyIsoCode, PedidoCispay__r.Unidade__r.Name, PedidoCispay__r.Cliente__r.Name
           FROM ItemPedidoCispay__c
           WHERE PedidoCispay__r.CreatedDate >= ${dataUtc(f.dataInicio)}
             AND PedidoCispay__r.CreatedDate <= ${dataUtc(f.dataFim, true)}
@@ -233,12 +245,66 @@ function corresponde(g: Grupo, p: (typeof PRODUTOS)[number]): boolean {
   );
 }
 
+function formatarDataHora(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function montarDuplicidades(registros: RegistroSF[]): Duplicidade[] {
+  type Chave = {
+    cliente: string;
+    curso: string;
+    dataIso: string;
+    promocoes: Set<string>;
+    ids: Set<string>;
+  };
+
+  const mapa = new Map<string, Chave>();
+
+  for (const r of registros) {
+    const pedido = r.PedidoCispay__r ?? {};
+    const cliente = pedido.Cliente__r?.Name ?? "Não informado";
+    const curso = r.Produto__r?.Name ?? "Não informado";
+    const dataIso = pedido.CreatedDate ?? r.CreatedDate;
+    const promocao = r.Promocao__r?.Name ?? "Sem promoção";
+    const id = pedido.Id ?? r.Id;
+
+    const chave = [normalizar(cliente), normalizar(curso), dataIso].join("|");
+    const atual =
+      mapa.get(chave) ??
+      ({ cliente, curso, dataIso, promocoes: new Set<string>(), ids: new Set<string>() } as Chave);
+    atual.promocoes.add(promocao);
+    atual.ids.add(id);
+    mapa.set(chave, atual);
+  }
+
+  return [...mapa.values()]
+    .filter((g) => g.ids.size > 1)
+    .sort((a, b) => b.ids.size - a.ids.size || a.cliente.localeCompare(b.cliente) || a.dataIso.localeCompare(b.dataIso))
+    .map((g) => ({
+      cliente: g.cliente,
+      curso: g.curso,
+      dataHora: formatarDataHora(g.dataIso),
+      promocoes: [...g.promocoes],
+      ids: [...g.ids],
+      repeticoes: g.ids.size,
+    }));
+}
+
 export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
   const [registros, metas] = await Promise.all([
     sfQuery<RegistroSF>(montarSoql(filtros)),
     carregarMetas(),
   ]);
   const grupos = agrupar(registros, filtros);
+  const duplicidades = montarDuplicidades(registros);
 
   const linhas: LinhaProduto[] = PRODUTOS.map((p) => {
     const meta = metas.find((m) => normalizar(m.produto) === normalizar(p.nome));
@@ -333,6 +399,12 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
   }
   const conversaoGeral = totalAudiencia ? totalVolume / totalAudiencia * 100 : 0;
   insights.push(`Conversão geral: ${conversaoGeral.toFixed(2)}% (${fmtNum(totalVolume)} vendas sobre ${fmtNum(totalAudiencia)} de audiência geral).`);
+  if (duplicidades.length) {
+    const idsDuplicados = duplicidades.reduce((s, d) => s + d.ids.length, 0);
+    insights.push(
+      `Possíveis duplicidades: ${fmtNum(duplicidades.length)} ${duplicidades.length === 1 ? "grupo" : "grupos"} (${fmtNum(idsDuplicados)} pedidos com mesmo cliente, curso e horário de criação).`
+    );
+  }
 
   return {
     atualizadoEm: new Date().toISOString(),
@@ -352,6 +424,7 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
     },
     diario,
     unidades: unidades.slice(0, 10),
+    duplicidades,
     insights,
   };
 }
