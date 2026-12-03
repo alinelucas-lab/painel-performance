@@ -26,6 +26,7 @@ export type Duplicidade = {
   curso: string;
   data: string;
   promocoes: string[];
+  vendas: string[];
   ids: string[];
   repeticoes: number;
 };
@@ -88,6 +89,7 @@ type RegistroSF = {
   Quantidade__c?: number | null;
   Produto__r?: { Name?: string | null } | null;
   Promocao__r?: { Name?: string | null } | null;
+  Venda__r?: { Name?: string | null } | null;
   PedidoCispay__r?: {
     Id?: string | null;
     CreatedDate?: string | null;
@@ -155,7 +157,7 @@ function definirTipoPagamento(curso: string, valor: number): string {
 }
 
 function montarSoql(f: Filtros): string {
-  return `SELECT Id, Venda__c, CreatedDate, Quantidade__c, Produto__r.Name, Promocao__r.Name,
+  return `SELECT Id, Venda__c, CreatedDate, Quantidade__c, Produto__r.Name, Promocao__r.Name, Venda__r.Name,
           PedidoCispay__r.Id, PedidoCispay__r.CreatedDate, PedidoCispay__r.ValorPago__c, PedidoCispay__r.Status__c,
           PedidoCispay__r.CurrencyIsoCode, PedidoCispay__r.Unidade__r.Name, PedidoCispay__r.Cliente__r.Name
           FROM ItemPedidoCispay__c
@@ -256,6 +258,7 @@ function montarDuplicidades(registros: RegistroSF[]): Duplicidade[] {
     curso: string;
     dia: string;
     promocoes: Set<string>;
+    vendas: Set<string>;
     ids: string[];
   };
 
@@ -267,14 +270,16 @@ function montarDuplicidades(registros: RegistroSF[]): Duplicidade[] {
     const curso = r.Produto__r?.Name ?? "Não informado";
     const dia = dataBrasilia(pedido.CreatedDate ?? r.CreatedDate);
     const promocao = r.Promocao__r?.Name ?? "Sem promoção";
+    const venda = r.Venda__r?.Name ?? "Não informado";
     const id = pedido.Id ?? r.Id;
 
     // Mesmo cliente + mesmo curso + mesma data (sem hora), com IDs iguais ou diferentes.
     const chave = [normalizar(cliente), normalizar(curso), dia].join("|");
     const atual =
       mapa.get(chave) ??
-      ({ cliente, curso, dia, promocoes: new Set<string>(), ids: [] } as GrupoDup);
+      ({ cliente, curso, dia, promocoes: new Set<string>(), vendas: new Set<string>(), ids: [] } as GrupoDup);
     atual.promocoes.add(promocao);
+    atual.vendas.add(venda);
     atual.ids.push(id);
     mapa.set(chave, atual);
   }
@@ -287,6 +292,7 @@ function montarDuplicidades(registros: RegistroSF[]): Duplicidade[] {
       curso: g.curso,
       data: formatarDia(g.dia),
       promocoes: [...g.promocoes],
+      vendas: [...g.vendas],
       ids: g.ids,
       repeticoes: g.ids.length,
     }));

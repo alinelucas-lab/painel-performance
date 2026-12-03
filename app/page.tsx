@@ -68,6 +68,7 @@ type Dados = {
     curso: string;
     data: string;
     promocoes: string[];
+    vendas: string[];
     ids: string[];
     repeticoes: number;
   }>;
@@ -473,7 +474,7 @@ export default function Home() {
               Considera <b>mesmo cliente</b>, <b>mesmo curso</b> e <b>mesma data de criação (sem horário)</b>, com IDs iguais ou diferentes.
             </p>
             <div className="max-h-80 overflow-auto">
-              <table className="w-full min-w-[900px] text-left text-[11px]">
+              <table className="w-full min-w-[1050px] text-left text-[11px]">
                 <thead>
                   <tr className="border-b text-[9px] uppercase" style={{ color: COR.suave }}>
                     <th className="py-2">Cliente</th>
@@ -481,13 +482,14 @@ export default function Home() {
                     <th className="py-2">Curso</th>
                     <th className="py-2">Data</th>
                     <th className="py-2">Promoção</th>
+                    <th className="py-2">Venda</th>
                     <th className="py-2">IDs</th>
                   </tr>
                 </thead>
                 <tbody>
                   {dados.duplicidades.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center" style={{ color: COR.suave }}>
+                      <td colSpan={7} className="py-6 text-center" style={{ color: COR.suave }}>
                         Nenhuma duplicidade encontrada com os filtros atuais.
                       </td>
                     </tr>
@@ -501,6 +503,7 @@ export default function Home() {
                         <td className="py-2 pr-2">{d.curso}</td>
                         <td className="py-2 pr-2">{d.data}</td>
                         <td className="py-2 pr-2">{d.promocoes.join(" / ")}</td>
+                        <td className="py-2 pr-2">{d.vendas.join(" / ")}</td>
                         <td className="py-2 whitespace-nowrap">{d.ids.join(", ")}</td>
                       </tr>
                     ))
