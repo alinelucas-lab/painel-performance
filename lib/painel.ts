@@ -21,16 +21,6 @@ export type LinhaProduto = {
   ticketMedio: number;
 };
 
-export type Duplicidade = {
-  cliente: string;
-  curso: string;
-  data: string;
-  promocoes: string[];
-  vendas: string[];
-  ids: string[];
-  repeticoes: number;
-};
-
 export type DadosPainel = {
   atualizadoEm: string;
   filtros: Filtros;
@@ -49,7 +39,6 @@ export type DadosPainel = {
   };
   diario: Array<{ data: string; volume: number; faturamento: number; dentro: number; pos: number }>;
   unidades: Array<{ unidade: string; volume: number; faturamento: number }>;
-  duplicidades: Duplicidade[];
   insights: string[];
 };
 
@@ -247,64 +236,12 @@ function corresponde(g: Grupo, p: (typeof PRODUTOS)[number]): boolean {
   );
 }
 
-function formatarDia(diaIso: string): string {
-  const [ano, mes, dia] = diaIso.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
-function montarDuplicidades(registros: RegistroSF[]): Duplicidade[] {
-  type GrupoDup = {
-    cliente: string;
-    curso: string;
-    dia: string;
-    promocoes: Set<string>;
-    vendas: Set<string>;
-    ids: string[];
-  };
-
-  const mapa = new Map<string, GrupoDup>();
-
-  for (const r of registros) {
-    const pedido = r.PedidoCispay__r ?? {};
-    const cliente = pedido.Cliente__r?.Name ?? "Não informado";
-    const curso = r.Produto__r?.Name ?? "Não informado";
-    const dia = dataBrasilia(pedido.CreatedDate ?? r.CreatedDate);
-    const promocao = r.Promocao__r?.Name ?? "Sem promoção";
-    const venda = r.Venda__r?.Name ?? "Não informado";
-    const id = pedido.Id ?? r.Id;
-
-    // Mesmo cliente + mesmo curso + mesma data (sem hora), com IDs iguais ou diferentes.
-    const chave = [normalizar(cliente), normalizar(curso), dia].join("|");
-    const atual =
-      mapa.get(chave) ??
-      ({ cliente, curso, dia, promocoes: new Set<string>(), vendas: new Set<string>(), ids: [] } as GrupoDup);
-    atual.promocoes.add(promocao);
-    atual.vendas.add(venda);
-    atual.ids.push(id);
-    mapa.set(chave, atual);
-  }
-
-  return [...mapa.values()]
-    .filter((g) => g.ids.length > 1)
-    .sort((a, b) => b.ids.length - a.ids.length || a.cliente.localeCompare(b.cliente) || a.dia.localeCompare(b.dia))
-    .map((g) => ({
-      cliente: g.cliente,
-      curso: g.curso,
-      data: formatarDia(g.dia),
-      promocoes: [...g.promocoes],
-      vendas: [...g.vendas],
-      ids: g.ids,
-      repeticoes: g.ids.length,
-    }));
-}
-
 export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
   const [registros, metas] = await Promise.all([
     sfQuery<RegistroSF>(montarSoql(filtros)),
     carregarMetas(),
   ]);
   const grupos = agrupar(registros, filtros);
-  const duplicidades = montarDuplicidades(registros);
 
   const linhas: LinhaProduto[] = PRODUTOS.map((p) => {
     const meta = metas.find((m) => normalizar(m.produto) === normalizar(p.nome));
@@ -399,12 +336,6 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
   }
   const conversaoGeral = totalAudiencia ? totalVolume / totalAudiencia * 100 : 0;
   insights.push(`Conversão geral: ${conversaoGeral.toFixed(2)}% (${fmtNum(totalVolume)} vendas sobre ${fmtNum(totalAudiencia)} de audiência geral).`);
-  if (duplicidades.length) {
-    const idsDuplicados = duplicidades.reduce((s, d) => s + d.ids.length, 0);
-    insights.push(
-      `Possíveis duplicidades: ${fmtNum(duplicidades.length)} ${duplicidades.length === 1 ? "grupo" : "grupos"} (${fmtNum(idsDuplicados)} vendas com mesmo cliente, curso e data de criação).`
-    );
-  }
 
   return {
     atualizadoEm: new Date().toISOString(),
@@ -424,7 +355,6 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
     },
     diario,
     unidades: unidades.slice(0, 10),
-    duplicidades,
     insights,
   };
 }

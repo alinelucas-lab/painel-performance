@@ -63,15 +63,6 @@ type Dados = {
   };
   diario: Array<{ data: string; volume: number; faturamento: number; dentro: number; pos: number }>;
   unidades: Array<{ unidade: string; volume: number; faturamento: number }>;
-  duplicidades: Array<{
-    cliente: string;
-    curso: string;
-    data: string;
-    promocoes: string[];
-    vendas: string[];
-    ids: string[];
-    repeticoes: number;
-  }>;
   insights: string[];
 };
 
@@ -453,63 +444,6 @@ export default function Home() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </section>
-
-          <section
-            className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
-            style={{ borderTop: `4px solid ${COR.destaque}` }}
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wide" style={{ color: COR.primaria }}>
-                Análise de duplicidade
-              </h2>
-              <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: COR.destaque }}>
-                {dados.duplicidades.length
-                  ? `${num(dados.duplicidades.length)} ${dados.duplicidades.length === 1 ? "grupo" : "grupos"}`
-                  : "Sem duplicidades"}
-              </span>
-            </div>
-            <p className="mb-3 text-[10px]" style={{ color: COR.suave }}>
-              Considera <b>mesmo cliente</b>, <b>mesmo curso</b> e <b>mesma data de criação (sem horário)</b>, com IDs iguais ou diferentes.
-            </p>
-            <div className="max-h-80 overflow-auto">
-              <table className="w-full min-w-[1050px] text-left text-[11px]">
-                <thead>
-                  <tr className="border-b text-[9px] uppercase" style={{ color: COR.suave }}>
-                    <th className="py-2">Cliente</th>
-                    <th className="py-2 text-right">Repetições</th>
-                    <th className="py-2">Curso</th>
-                    <th className="py-2">Data</th>
-                    <th className="py-2">Promoção</th>
-                    <th className="py-2">Venda</th>
-                    <th className="py-2">IDs</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dados.duplicidades.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-6 text-center" style={{ color: COR.suave }}>
-                        Nenhuma duplicidade encontrada com os filtros atuais.
-                      </td>
-                    </tr>
-                  ) : (
-                    dados.duplicidades.map((d, i) => (
-                      <tr key={`${d.cliente}-${d.data}-${i}`} className="border-b border-slate-100">
-                        <td className="py-2 pr-2 font-semibold">{d.cliente}</td>
-                        <td className="py-2 text-right font-bold" style={{ color: d.repeticoes > 2 ? COR.atencao : COR.destaque }}>
-                          {num(d.repeticoes)}x
-                        </td>
-                        <td className="py-2 pr-2">{d.curso}</td>
-                        <td className="py-2 pr-2">{d.data}</td>
-                        <td className="py-2 pr-2">{d.promocoes.join(" / ")}</td>
-                        <td className="py-2 pr-2">{d.vendas.join(" / ")}</td>
-                        <td className="py-2 whitespace-nowrap">{d.ids.join(", ")}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
             </div>
           </section>
 
