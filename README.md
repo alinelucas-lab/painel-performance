@@ -13,7 +13,7 @@ Dashboard web de vendas do Fechamento CIS 253, com atualização imediata ao abr
 - todos os filtros são editáveis na tela;
 - metas e audiências continuam vindo da aba **PITCH** da planilha Google;
 - inclui tabela por produto, rosca de meta, ranking volume × conversão, evolução diária, unidades e insights automáticos;
-- inclui análise de **duplicidade** no final: mesmo cliente, mesmo curso e mesma data/hora de criação, mesmo com IDs diferentes;
+- inclui análise de **duplicidade** no final: mesmo cliente, mesmo curso e mesma data de criação (sem horário), com IDs iguais ou diferentes;
 - usa a logo oficial em `public/logo.png` e a paleta do painel foi ajustada para acompanhar a identidade visual (azul-marinho e dourado);
 - a seção **Análise das vendas** aparece no topo, logo abaixo do cabeçalho;
 - a **audiência geral** é fixa (11.389) e as audiências aplicadas por produto continuam vindo da planilha, sem somar as linhas.

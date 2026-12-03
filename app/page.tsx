@@ -66,7 +66,7 @@ type Dados = {
   duplicidades: Array<{
     cliente: string;
     curso: string;
-    dataHora: string;
+    data: string;
     promocoes: string[];
     ids: string[];
     repeticoes: number;
@@ -470,7 +470,7 @@ export default function Home() {
               </span>
             </div>
             <p className="mb-3 text-[10px]" style={{ color: COR.suave }}>
-              Considera <b>mesmo cliente</b>, <b>mesmo curso</b> e <b>mesma data/hora de criação do pedido</b>, mesmo com IDs diferentes.
+              Considera <b>mesmo cliente</b>, <b>mesmo curso</b> e <b>mesma data de criação (sem horário)</b>, com IDs iguais ou diferentes.
             </p>
             <div className="max-h-80 overflow-auto">
               <table className="w-full min-w-[900px] text-left text-[11px]">
@@ -479,7 +479,7 @@ export default function Home() {
                     <th className="py-2">Cliente</th>
                     <th className="py-2 text-right">Repetições</th>
                     <th className="py-2">Curso</th>
-                    <th className="py-2">Data/hora</th>
+                    <th className="py-2">Data</th>
                     <th className="py-2">Promoção</th>
                     <th className="py-2">IDs</th>
                   </tr>
@@ -493,13 +493,13 @@ export default function Home() {
                     </tr>
                   ) : (
                     dados.duplicidades.map((d, i) => (
-                      <tr key={`${d.cliente}-${d.dataHora}-${i}`} className="border-b border-slate-100">
+                      <tr key={`${d.cliente}-${d.data}-${i}`} className="border-b border-slate-100">
                         <td className="py-2 pr-2 font-semibold">{d.cliente}</td>
                         <td className="py-2 text-right font-bold" style={{ color: d.repeticoes > 2 ? COR.atencao : COR.destaque }}>
                           {num(d.repeticoes)}x
                         </td>
                         <td className="py-2 pr-2">{d.curso}</td>
-                        <td className="py-2 pr-2">{d.dataHora}</td>
+                        <td className="py-2 pr-2">{d.data}</td>
                         <td className="py-2 pr-2">{d.promocoes.join(" / ")}</td>
                         <td className="py-2 whitespace-nowrap">{d.ids.join(", ")}</td>
                       </tr>

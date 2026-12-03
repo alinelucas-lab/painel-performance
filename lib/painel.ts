@@ -24,7 +24,7 @@ export type LinhaProduto = {
 export type Duplicidade = {
   cliente: string;
   curso: string;
-  dataHora: string;
+  data: string;
   promocoes: string[];
   ids: string[];
   repeticoes: number;
@@ -245,56 +245,50 @@ function corresponde(g: Grupo, p: (typeof PRODUTOS)[number]): boolean {
   );
 }
 
-function formatarDataHora(iso: string): string {
-  return new Date(iso).toLocaleString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+function formatarDia(diaIso: string): string {
+  const [ano, mes, dia] = diaIso.split("-");
+  return `${dia}/${mes}/${ano}`;
 }
 
 function montarDuplicidades(registros: RegistroSF[]): Duplicidade[] {
-  type Chave = {
+  type GrupoDup = {
     cliente: string;
     curso: string;
-    dataIso: string;
+    dia: string;
     promocoes: Set<string>;
-    ids: Set<string>;
+    ids: string[];
   };
 
-  const mapa = new Map<string, Chave>();
+  const mapa = new Map<string, GrupoDup>();
 
   for (const r of registros) {
     const pedido = r.PedidoCispay__r ?? {};
     const cliente = pedido.Cliente__r?.Name ?? "Não informado";
     const curso = r.Produto__r?.Name ?? "Não informado";
-    const dataIso = pedido.CreatedDate ?? r.CreatedDate;
+    const dia = dataBrasilia(pedido.CreatedDate ?? r.CreatedDate);
     const promocao = r.Promocao__r?.Name ?? "Sem promoção";
     const id = pedido.Id ?? r.Id;
 
-    const chave = [normalizar(cliente), normalizar(curso), dataIso].join("|");
+    // Mesmo cliente + mesmo curso + mesma data (sem hora), com IDs iguais ou diferentes.
+    const chave = [normalizar(cliente), normalizar(curso), dia].join("|");
     const atual =
       mapa.get(chave) ??
-      ({ cliente, curso, dataIso, promocoes: new Set<string>(), ids: new Set<string>() } as Chave);
+      ({ cliente, curso, dia, promocoes: new Set<string>(), ids: [] } as GrupoDup);
     atual.promocoes.add(promocao);
-    atual.ids.add(id);
+    atual.ids.push(id);
     mapa.set(chave, atual);
   }
 
   return [...mapa.values()]
-    .filter((g) => g.ids.size > 1)
-    .sort((a, b) => b.ids.size - a.ids.size || a.cliente.localeCompare(b.cliente) || a.dataIso.localeCompare(b.dataIso))
+    .filter((g) => g.ids.length > 1)
+    .sort((a, b) => b.ids.length - a.ids.length || a.cliente.localeCompare(b.cliente) || a.dia.localeCompare(b.dia))
     .map((g) => ({
       cliente: g.cliente,
       curso: g.curso,
-      dataHora: formatarDataHora(g.dataIso),
+      data: formatarDia(g.dia),
       promocoes: [...g.promocoes],
-      ids: [...g.ids],
-      repeticoes: g.ids.size,
+      ids: g.ids,
+      repeticoes: g.ids.length,
     }));
 }
 
@@ -402,7 +396,7 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
   if (duplicidades.length) {
     const idsDuplicados = duplicidades.reduce((s, d) => s + d.ids.length, 0);
     insights.push(
-      `Possíveis duplicidades: ${fmtNum(duplicidades.length)} ${duplicidades.length === 1 ? "grupo" : "grupos"} (${fmtNum(idsDuplicados)} pedidos com mesmo cliente, curso e horário de criação).`
+      `Possíveis duplicidades: ${fmtNum(duplicidades.length)} ${duplicidades.length === 1 ? "grupo" : "grupos"} (${fmtNum(idsDuplicados)} vendas com mesmo cliente, curso e data de criação).`
     );
   }
 
