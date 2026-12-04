@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bar,
   CartesianGrid,
@@ -212,6 +212,50 @@ export default function Home() {
         { name: "Faltante para a meta", value: Math.max(0, dados.totais.metaFat - dados.totais.faturamento) },
       ]
     : [];
+
+  const cashbackRanking = useMemo(() => {
+    if (!dados) return [];
+
+    const mapa = new Map<
+      string,
+      {
+        produto: string;
+        quantidade: number;
+        cashback: number;
+        outros: number;
+        total: number;
+      }
+    >();
+
+    for (const pedido of dados.cashbackDetalhes) {
+      const totalItens = pedido.itens.reduce((s, i) => s + i.valor, 0);
+      for (const item of pedido.itens) {
+        const produto = item.produto || "Não informado";
+        const participacao =
+          totalItens > 0 ? item.valor / totalItens : 1 / Math.max(1, pedido.itens.length);
+        const cashback = pedido.cashback * participacao;
+        const outros = pedido.outros * participacao;
+
+        const atual =
+          mapa.get(produto) ??
+          { produto, quantidade: 0, cashback: 0, outros: 0, total: 0 };
+        atual.quantidade += item.quantidade;
+        atual.cashback += cashback;
+        atual.outros += outros;
+        atual.total += cashback + outros;
+        mapa.set(produto, atual);
+      }
+    }
+
+    return [...mapa.values()]
+      .map((r) => ({
+        ...r,
+        cashback: Math.round(r.cashback * 100) / 100,
+        outros: Math.round(r.outros * 100) / 100,
+        total: Math.round(r.total * 100) / 100,
+      }))
+      .sort((a, b) => b.cashback - a.cashback);
+  }, [dados]);
 
   return (
     <main className="min-h-screen p-3 md:p-5" style={{ background: COR.fundo, color: COR.texto }}>
@@ -502,10 +546,13 @@ export default function Home() {
           >
             <div
               className="sticky top-0 flex items-center justify-between gap-3 px-5 py-4 text-white"
-              style={{ background: `linear-gradient(120deg, ${COR.primaria}, ${COR.secundaria})`, borderBottom: `4px solid ${COR.destaque}` }}
+              style={{
+                background: `linear-gradient(120deg, ${COR.primaria}, ${COR.secundaria})`,
+                borderBottom: `4px solid ${COR.destaque}`,
+              }}
             >
               <div>
-                <h2 className="text-lg font-bold tracking-wide">Detalhamento do cashback</h2>
+                <h2 className="text-lg font-bold tracking-wide">Ranking de produtos por cashback</h2>
                 <p className="text-[11px] text-white/70">
                   {num(dados.cashback.pagamentos)} pagamentos em {num(dados.cashback.pedidos)} pedidos
                 </p>
@@ -519,58 +566,67 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="space-y-4 p-5">
-              {dados.cashbackDetalhes.length === 0 ? (
+            <div className="p-5">
+              {cashbackRanking.length === 0 ? (
                 <p className="py-8 text-center text-sm" style={{ color: COR.suave }}>
-                  Nenhum pedido com cashback no período.
+                  Nenhum produto com cashback no período.
                 </p>
               ) : (
-                dados.cashbackDetalhes.map((d) => (
-                  <div key={d.pedidoId} className="rounded-xl border border-slate-200">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-bold" style={{ color: COR.primaria }}>
-                          {d.cliente}
-                        </div>
-                        <div className="text-[10px]" style={{ color: COR.suave }}>
-                          {d.pedidoNome} · {new Date(d.data).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2 text-[10px]">
-                        <span className="rounded-full px-3 py-1 font-bold" style={{ background: "#FFF8E1", color: COR.primaria }}>
-                          Cashback: {moedaCent(d.cashback)}
-                        </span>
-                        <span className="rounded-full px-3 py-1 font-bold" style={{ background: "#EBF8FF", color: COR.primaria }}>
-                          Outros: {moedaCent(d.outros)}
-                        </span>
-                        <span className="rounded-full px-3 py-1 font-bold" style={{ background: "#F1F3F5", color: COR.primaria }}>
-                          Total: {moedaCent(d.valorTotal)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="overflow-x-auto px-4 py-3">
-                      <table className="w-full min-w-[420px] text-left text-[11px]">
-                        <thead>
-                          <tr className="border-b text-[9px] uppercase" style={{ color: COR.suave }}>
-                            <th className="py-2">Produto</th>
-                            <th className="py-2 text-right">Quantidade</th>
-                            <th className="py-2 text-right">Valor</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {d.itens.map((item) => (
-                            <tr key={`${d.pedidoId}-${item.produto}`} className="border-b border-slate-100">
-                              <td className="py-2 pr-2 font-semibold">{item.produto}</td>
-                              <td className="py-2 text-right">{num(item.quantidade)}</td>
-                              <td className="py-2 text-right">{moedaCent(item.valor)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-left text-[11px]">
+                    <thead>
+                      <tr
+                        className="border-b text-[9px] uppercase"
+                        style={{ color: COR.suave }}
+                      >
+                        <th className="py-2 pr-2">#</th>
+                        <th className="py-2 pr-2">Produto</th>
+                        <th className="py-2 text-right">Quantidade</th>
+                        <th className="py-2 text-right">Cashback</th>
+                        <th className="py-2 text-right">Outros</th>
+                        <th className="py-2 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {cashbackRanking.map((r, i) => (
+                        <tr key={r.produto} className="border-b border-slate-100">
+                          <td className="py-2 pr-2 font-bold" style={{ color: COR.suave }}>
+                            {i + 1}
+                          </td>
+                          <td className="py-2 pr-2 font-semibold">{r.produto}</td>
+                          <td className="py-2 text-right">{num(r.quantidade)}</td>
+                          <td className="py-2 text-right font-bold" style={{ color: COR.primaria }}>
+                            {moedaCent(r.cashback)}
+                          </td>
+                          <td className="py-2 text-right" style={{ color: COR.suave }}>
+                            {moedaCent(r.outros)}
+                          </td>
+                          <td className="py-2 text-right font-semibold">{moedaCent(r.total)}</td>
+                        </tr>
+                      ))}
+                      <tr
+                        className="font-bold"
+                        style={{ background: "#E2E8F0", color: COR.primaria }}
+                      >
+                        <td className="px-2 py-2" colSpan={2}>
+                          TOTAL
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          {num(cashbackRanking.reduce((s, r) => s + r.quantidade, 0))}
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          {moedaCent(cashbackRanking.reduce((s, r) => s + r.cashback, 0))}
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          {moedaCent(cashbackRanking.reduce((s, r) => s + r.outros, 0))}
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          {moedaCent(cashbackRanking.reduce((s, r) => s + r.total, 0))}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
