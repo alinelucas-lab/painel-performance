@@ -44,7 +44,24 @@ export type DadosPainel = {
     pagamentos: number;
     pedidos: number;
   };
+  cashbackDetalhes: CashbackDetalhe[];
   insights: string[];
+};
+
+export type CashbackDetalhe = {
+  pedidoId: string;
+  pedidoNome: string;
+  clienteId: string;
+  cliente: string;
+  data: string;
+  valorTotal: number;
+  cashback: number;
+  outros: number;
+  itens: Array<{
+    produto: string;
+    quantidade: number;
+    valor: number;
+  }>;
 };
 
 const TAXAS: Record<string, number> = {
@@ -81,17 +98,20 @@ type RegistroSF = {
   Venda__c?: string | null;
   CreatedDate: string;
   Quantidade__c?: number | null;
+  Valor__c?: number | null;
+  ValorUnitario__c?: number | null;
   Produto__r?: { Name?: string | null } | null;
   Promocao__r?: { Name?: string | null } | null;
   Venda__r?: { Name?: string | null } | null;
   PedidoCispay__r?: {
     Id?: string | null;
+    Name?: string | null;
     CreatedDate?: string | null;
     ValorPago__c?: number | null;
     Status__c?: string | null;
     CurrencyIsoCode?: string | null;
     Unidade__r?: { Name?: string | null } | null;
-    Cliente__r?: { Name?: string | null } | null;
+    Cliente__r?: { Id?: string | null; Name?: string | null } | null;
   } | null;
 };
 
@@ -140,11 +160,33 @@ function converterMoeda(valor: number, moeda: string): number {
 type RegistroCashbackSF = {
   Id: string;
   Valor__c?: number | null;
-  PedidoCispay__r?: { Id?: string | null } | null;
+  PedidoCispay__r?: {
+    Id?: string | null;
+    Name?: string | null;
+    CreatedDate?: string | null;
+    ValorPago__c?: number | null;
+    Cliente__r?: { Id?: string | null; Name?: string | null } | null;
+  } | null;
 };
 
+function montarSoqlCashbackItens(f: Filtros): string {
+  return `SELECT Id, Quantidade__c, Valor__c, ValorUnitario__c, Produto__r.Name,
+          PedidoCispay__r.Id, PedidoCispay__r.Name, PedidoCispay__r.CreatedDate,
+          PedidoCispay__r.ValorPago__c, PedidoCispay__r.Cliente__r.Id, PedidoCispay__r.Cliente__r.Name
+          FROM ItemPedidoCispay__c
+          WHERE PedidoCispay__c IN (
+              SELECT PedidoCispay__c
+              FROM FormaPagamentoPedidoCispay__c
+              WHERE Name = 'Cashback'
+                AND Status__c = 'Pago'
+                AND PedidoCispay__r.CreatedDate >= ${dataUtc(f.dataInicio)}
+                AND PedidoCispay__r.CreatedDate <= ${dataUtc(f.dataFim, true)}
+                AND PedidoCispay__r.Status__c NOT IN ('Cancelado','Pendente')
+          )`;
+}
 function montarSoqlCashback(f: Filtros): string {
-  return `SELECT Id, Valor__c, PedidoCispay__r.Id
+  return `SELECT Id, Valor__c, PedidoCispay__r.Id, PedidoCispay__r.Name, PedidoCispay__r.CreatedDate,
+                 PedidoCispay__r.ValorPago__c, PedidoCispay__r.Cliente__r.Id, PedidoCispay__r.Cliente__r.Name
           FROM FormaPagamentoPedidoCispay__c
           WHERE Name = 'Cashback'
             AND Status__c = 'Pago'
@@ -167,9 +209,12 @@ function definirTipoPagamento(curso: string, valor: number): string {
 }
 
 function montarSoql(f: Filtros): string {
-  return `SELECT Id, Venda__c, CreatedDate, Quantidade__c, Produto__r.Name, Promocao__r.Name, Venda__r.Name,
-          PedidoCispay__r.Id, PedidoCispay__r.CreatedDate, PedidoCispay__r.ValorPago__c, PedidoCispay__r.Status__c,
-          PedidoCispay__r.CurrencyIsoCode, PedidoCispay__r.Unidade__r.Name, PedidoCispay__r.Cliente__r.Name
+  return `SELECT Id, Venda__c, CreatedDate, Quantidade__c, Valor__c, ValorUnitario__c,
+          Produto__r.Name, Promocao__r.Name, Venda__r.Name,
+          PedidoCispay__r.Id, PedidoCispay__r.Name, PedidoCispay__r.CreatedDate,
+          PedidoCispay__r.ValorPago__c, PedidoCispay__r.Status__c,
+          PedidoCispay__r.CurrencyIsoCode, PedidoCispay__r.Unidade__r.Name,
+          PedidoCispay__r.Cliente__r.Id, PedidoCispay__r.Cliente__r.Name
           FROM ItemPedidoCispay__c
           WHERE PedidoCispay__r.CreatedDate >= ${dataUtc(f.dataInicio)}
             AND PedidoCispay__r.CreatedDate <= ${dataUtc(f.dataFim, true)}
@@ -258,25 +303,96 @@ function corresponde(g: Grupo, p: (typeof PRODUTOS)[number]): boolean {
 }
 
 export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
-  const [registros, metas, cashbackRegistros] = await Promise.all([
+  const [registros, metas, cashbackRegistros, cashbackItens] = await Promise.all([
     sfQuery<RegistroSF>(montarSoql(filtros)),
     carregarMetas(),
     sfQuery<RegistroCashbackSF>(montarSoqlCashback(filtros)),
+    sfQuery<RegistroSF>(montarSoqlCashbackItens(filtros)),
   ]);
   const grupos = agrupar(registros, filtros);
 
   const pedidosComCashback = new Set<string>();
   let cashbackTotal = 0;
+  const cashbackPorPedido = new Map<
+    string,
+    {
+      pedidoNome: string;
+      clienteId: string;
+      cliente: string;
+      data: string;
+      valorTotal: number;
+      cashback: number;
+    }
+  >();
+
   for (const c of cashbackRegistros) {
-    cashbackTotal += Number(c.Valor__c ?? 0);
-    const idPedido = c.PedidoCispay__r?.Id ?? "";
-    if (idPedido) pedidosComCashback.add(idPedido);
+    const pedido = c.PedidoCispay__r ?? {};
+    const idPedido = pedido.Id ?? "";
+    const valor = Number(c.Valor__c ?? 0);
+    cashbackTotal += valor;
+    if (!idPedido) continue;
+    pedidosComCashback.add(idPedido);
+    const atual =
+      cashbackPorPedido.get(idPedido) ??
+      {
+        pedidoNome: pedido.Name ?? "",
+        clienteId: pedido.Cliente__r?.Id ?? "",
+        cliente: pedido.Cliente__r?.Name ?? "",
+        data: pedido.CreatedDate ?? "",
+        valorTotal: Number(pedido.ValorPago__c ?? 0),
+        cashback: 0,
+      };
+    atual.cashback += valor;
+    cashbackPorPedido.set(idPedido, atual);
   }
+
   const cashback = {
     total: Arred(cashbackTotal),
     pagamentos: cashbackRegistros.length,
     pedidos: pedidosComCashback.size,
   };
+
+  // Agrupa os itens por pedido para montar o detalhamento do cashback.
+  const itensPorPedido = new Map<string, RegistroSF[]>();
+  for (const r of cashbackItens) {
+    const idPedido = r.PedidoCispay__r?.Id ?? "";
+    if (!idPedido) continue;
+    const atual = itensPorPedido.get(idPedido) ?? [];
+    atual.push(r);
+    itensPorPedido.set(idPedido, atual);
+  }
+
+  const cashbackDetalhes: CashbackDetalhe[] = [...cashbackPorPedido.entries()]
+    .map(([pedidoId, info]) => {
+      const itensBrutos = itensPorPedido.get(pedidoId) ?? [];
+      const itensMapa = new Map<string, { produto: string; quantidade: number; valor: number }>();
+      for (const item of itensBrutos) {
+        const produto = item.Produto__r?.Name ?? "";
+        const quantidade = Number(item.Quantidade__c ?? 0);
+        const valor =
+          Number(item.Valor__c ?? 0) ||
+          Number(item.ValorUnitario__c ?? 0) * quantidade;
+        const atual = itensMapa.get(produto) ?? { produto, quantidade: 0, valor: 0 };
+        atual.quantidade += quantidade;
+        atual.valor += valor;
+        itensMapa.set(produto, atual);
+      }
+      const itens = [...itensMapa.values()]
+        .sort((a, b) => b.valor - a.valor || a.produto.localeCompare(b.produto))
+        .map((i) => ({ ...i, valor: Arred(i.valor) }));
+      return {
+        pedidoId,
+        pedidoNome: info.pedidoNome,
+        clienteId: info.clienteId,
+        cliente: info.cliente,
+        data: info.data,
+        valorTotal: Arred(info.valorTotal),
+        cashback: Arred(info.cashback),
+        outros: Arred(Math.max(0, info.valorTotal - info.cashback)),
+        itens,
+      };
+    })
+    .sort((a, b) => b.data.localeCompare(a.data));
 
   const linhas: LinhaProduto[] = PRODUTOS.map((p) => {
     const meta = metas.find((m) => normalizar(m.produto) === normalizar(p.nome));
@@ -391,6 +507,7 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
     diario,
     unidades: unidades.slice(0, 10),
     cashback,
+    cashbackDetalhes,
     insights,
   };
 }

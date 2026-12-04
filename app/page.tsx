@@ -68,6 +68,21 @@ type Dados = {
     pagamentos: number;
     pedidos: number;
   };
+  cashbackDetalhes: Array<{
+    pedidoId: string;
+    pedidoNome: string;
+    clienteId: string;
+    cliente: string;
+    data: string;
+    valorTotal: number;
+    cashback: number;
+    outros: number;
+    itens: Array<{
+      produto: string;
+      quantidade: number;
+      valor: number;
+    }>;
+  }>;
   insights: string[];
 };
 
@@ -78,10 +93,23 @@ const moedaCent = (n: number) =>
   n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 const porc = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 
-function Cartao({ titulo, valor, detalhe, cor }: { titulo: string; valor: string; detalhe: string; cor: string }) {
+function Cartao({
+  titulo,
+  valor,
+  detalhe,
+  cor,
+  onClick,
+}: {
+  titulo: string;
+  valor: string;
+  detalhe: string;
+  cor: string;
+  onClick?: () => void;
+}) {
   return (
     <div
-      className="min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
+      onClick={onClick}
+      className={`min-w-0 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${onClick ? "cursor-pointer transition hover:shadow-md" : ""}`}
       style={{ borderTop: `3px solid ${COR.destaque}` }}
     >
       <div className="truncate text-[10px] font-bold uppercase tracking-wider" style={{ color: COR.suave }}>
@@ -139,6 +167,7 @@ export default function Home() {
   const [dados, setDados] = useState<Dados | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  const [cashbackAberto, setCashbackAberto] = useState(false);
 
   const carregar = useCallback(async (f: Filtros) => {
     setCarregando(true);
@@ -306,7 +335,13 @@ export default function Home() {
             <Cartao titulo="Volume de vendas" valor={num(dados.totais.volume)} detalhe={`${num(dados.registrosBrutos)} itens no Salesforce`} cor={COR.secundaria} />
             <Cartao titulo="Conversão geral" valor={porc(dados.totais.conversao)} detalhe={`audiência geral ${num(dados.totais.audiencia)}`} cor={COR.destaque} />
             <Cartao titulo="Ticket médio" valor={moedaCent(dados.totais.ticketMedio)} detalhe="por venda" cor={COR.suave} />
-            <Cartao titulo="Total de cashback" valor={moeda(dados.cashback.total)} detalhe={`${num(dados.cashback.pagamentos)} pagamentos em ${num(dados.cashback.pedidos)} pedidos`} cor={COR.primaria} />
+            <Cartao
+              titulo="Total de cashback"
+              valor={moeda(dados.cashback.total)}
+              detalhe={`${num(dados.cashback.pagamentos)} pagamentos em ${num(dados.cashback.pedidos)} pedidos`}
+              cor={COR.primaria}
+              onClick={() => setCashbackAberto(true)}
+            />
           </section>
 
           <section className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -454,6 +489,92 @@ export default function Home() {
           </section>
 
         </>
+      )}
+
+      {cashbackAberto && dados && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4"
+          onClick={() => setCashbackAberto(false)}
+        >
+          <div
+            className="mt-10 max-h-[80vh] w-full max-w-5xl overflow-auto rounded-xl bg-white shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="sticky top-0 flex items-center justify-between gap-3 px-5 py-4 text-white"
+              style={{ background: `linear-gradient(120deg, ${COR.primaria}, ${COR.secundaria})`, borderBottom: `4px solid ${COR.destaque}` }}
+            >
+              <div>
+                <h2 className="text-lg font-bold tracking-wide">Detalhamento do cashback</h2>
+                <p className="text-[11px] text-white/70">
+                  {num(dados.cashback.pagamentos)} pagamentos em {num(dados.cashback.pedidos)} pedidos
+                </p>
+              </div>
+              <button
+                onClick={() => setCashbackAberto(false)}
+                className="rounded-lg px-3 py-2 text-xs font-bold"
+                style={{ background: COR.destaque, color: COR.primaria }}
+              >
+                Fechar
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5">
+              {dados.cashbackDetalhes.length === 0 ? (
+                <p className="py-8 text-center text-sm" style={{ color: COR.suave }}>
+                  Nenhum pedido com cashback no período.
+                </p>
+              ) : (
+                dados.cashbackDetalhes.map((d) => (
+                  <div key={d.pedidoId} className="rounded-xl border border-slate-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold" style={{ color: COR.primaria }}>
+                          {d.cliente}
+                        </div>
+                        <div className="text-[10px]" style={{ color: COR.suave }}>
+                          {d.pedidoNome} · {new Date(d.data).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-[10px]">
+                        <span className="rounded-full px-3 py-1 font-bold" style={{ background: "#FFF8E1", color: COR.primaria }}>
+                          Cashback: {moedaCent(d.cashback)}
+                        </span>
+                        <span className="rounded-full px-3 py-1 font-bold" style={{ background: "#EBF8FF", color: COR.primaria }}>
+                          Outros: {moedaCent(d.outros)}
+                        </span>
+                        <span className="rounded-full px-3 py-1 font-bold" style={{ background: "#F1F3F5", color: COR.primaria }}>
+                          Total: {moedaCent(d.valorTotal)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto px-4 py-3">
+                      <table className="w-full min-w-[420px] text-left text-[11px]">
+                        <thead>
+                          <tr className="border-b text-[9px] uppercase" style={{ color: COR.suave }}>
+                            <th className="py-2">Produto</th>
+                            <th className="py-2 text-right">Quantidade</th>
+                            <th className="py-2 text-right">Valor</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {d.itens.map((item) => (
+                            <tr key={`${d.pedidoId}-${item.produto}`} className="border-b border-slate-100">
+                              <td className="py-2 pr-2 font-semibold">{item.produto}</td>
+                              <td className="py-2 text-right">{num(item.quantidade)}</td>
+                              <td className="py-2 text-right">{moedaCent(item.valor)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );
