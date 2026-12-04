@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Painel de Performance | Febracis",
-  description: "Performance de vendas em tempo real, direto do Salesforce — Febracis",
+  title: "Painel Fechamento CIS | Febracis",
+  description: "Fechamento CIS com performance de vendas em tempo real, direto do Salesforce — Febracis",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

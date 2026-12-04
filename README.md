@@ -1,10 +1,10 @@
-# Painel de Performance — Febracis
+# Painel Fechamento CIS — Febracis
 
 Dashboard web de vendas do Fechamento CIS 253, com atualização imediata ao abrir.
 
-**Link público:** https://painel-performance-dados11.vercel.app  
+**Link público:** https://painel-fechamento-cis.vercel.app  
 **GitHub:** https://github.com/alinelucas-lab/painel-performance  
-**Vercel:** `dados11/painel-performance`
+**Vercel:** `dados11/painel-fechamento-cis`
 
 ## O que mudou em relação ao painel Python
 

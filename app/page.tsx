@@ -197,7 +197,7 @@ export default function Home() {
             style={{ backgroundColor: COR.primaria }}
           />
           <div>
-            <h1 className="text-lg font-bold tracking-wide md:text-2xl">PAINEL DE PERFORMANCE</h1>
+            <h1 className="text-lg font-bold tracking-wide md:text-2xl">PAINEL FECHAMENTO CIS</h1>
             <p className="text-[11px] text-white/70">Fechamento CIS 253 · São Paulo — dados diretos do Salesforce</p>
           </div>
         </div>
