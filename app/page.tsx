@@ -306,7 +306,7 @@ export default function Home() {
             <Cartao titulo="Volume de vendas" valor={num(dados.totais.volume)} detalhe={`${num(dados.registrosBrutos)} itens no Salesforce`} cor={COR.secundaria} />
             <Cartao titulo="Conversão geral" valor={porc(dados.totais.conversao)} detalhe={`audiência geral ${num(dados.totais.audiencia)}`} cor={COR.destaque} />
             <Cartao titulo="Ticket médio" valor={moedaCent(dados.totais.ticketMedio)} detalhe="por venda" cor={COR.suave} />
-            <Cartao titulo="Total de cashback" valor={moedaCent(dados.cashback.total)} detalhe={`${num(dados.cashback.pagamentos)} pagamentos em ${num(dados.cashback.pedidos)} pedidos`} cor={COR.primaria} />
+            <Cartao titulo="Total de cashback" valor={moeda(dados.cashback.total)} detalhe={`${num(dados.cashback.pagamentos)} pagamentos em ${num(dados.cashback.pedidos)} pedidos`} cor={COR.primaria} />
           </section>
 
           <section className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
