@@ -15,6 +15,7 @@ Dashboard web de vendas do Fechamento CIS 253, com atualização imediata ao abr
 - inclui tabela por produto, rosca de meta, ranking volume × conversão, evolução diária, unidades e insights automáticos;
 - usa a logo oficial em `public/logo.png` e a paleta do painel foi ajustada para acompanhar a identidade visual (azul-marinho e dourado);
 - a seção **Análise das vendas** aparece no topo, logo abaixo do cabeçalho;
+- inclui um card com o **total de cashback** usado no período, sem alterar a contagem de vendas;
 - a **audiência geral** é fixa (11.389) e as audiências aplicadas por produto continuam vindo da planilha, sem somar as linhas.
 
 ## Filtros na tela

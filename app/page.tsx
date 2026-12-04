@@ -63,6 +63,11 @@ type Dados = {
   };
   diario: Array<{ data: string; volume: number; faturamento: number; dentro: number; pos: number }>;
   unidades: Array<{ unidade: string; volume: number; faturamento: number }>;
+  cashback: {
+    total: number;
+    pagamentos: number;
+    pedidos: number;
+  };
   insights: string[];
 };
 
@@ -295,12 +300,13 @@ export default function Home() {
 
       {dados && (
         <>
-          <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <section className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <Cartao titulo="Faturamento total" valor={moeda(dados.totais.faturamento)} detalhe="dentro + pós evento" cor={COR.primaria} />
             <Cartao titulo="% da meta" valor={porc(dados.totais.perfMeta)} detalhe={`meta ${moeda(dados.totais.metaFat)}`} cor={dados.totais.perfMeta >= 100 ? COR.ok : COR.atencao} />
             <Cartao titulo="Volume de vendas" valor={num(dados.totais.volume)} detalhe={`${num(dados.registrosBrutos)} itens no Salesforce`} cor={COR.secundaria} />
             <Cartao titulo="Conversão geral" valor={porc(dados.totais.conversao)} detalhe={`audiência geral ${num(dados.totais.audiencia)}`} cor={COR.destaque} />
             <Cartao titulo="Ticket médio" valor={moedaCent(dados.totais.ticketMedio)} detalhe="por venda" cor={COR.suave} />
+            <Cartao titulo="Total de cashback" valor={moedaCent(dados.cashback.total)} detalhe={`${num(dados.cashback.pagamentos)} pagamentos em ${num(dados.cashback.pedidos)} pedidos`} cor={COR.primaria} />
           </section>
 
           <section className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-3">

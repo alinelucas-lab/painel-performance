@@ -39,6 +39,11 @@ export type DadosPainel = {
   };
   diario: Array<{ data: string; volume: number; faturamento: number; dentro: number; pos: number }>;
   unidades: Array<{ unidade: string; volume: number; faturamento: number }>;
+  cashback: {
+    total: number;
+    pagamentos: number;
+    pedidos: number;
+  };
   insights: string[];
 };
 
@@ -130,6 +135,22 @@ function dataBrasilia(iso: string): string {
 function converterMoeda(valor: number, moeda: string): number {
   const codigo = (moeda ?? "BRL").toString().trim().toUpperCase();
   return valor * (TAXAS[codigo] ?? 1);
+}
+
+type RegistroCashbackSF = {
+  Id: string;
+  Valor__c?: number | null;
+  PedidoCispay__r?: { Id?: string | null } | null;
+};
+
+function montarSoqlCashback(f: Filtros): string {
+  return `SELECT Id, Valor__c, PedidoCispay__r.Id
+          FROM FormaPagamentoPedidoCispay__c
+          WHERE Name = 'Cashback'
+            AND Status__c = 'Pago'
+            AND PedidoCispay__r.CreatedDate >= ${dataUtc(f.dataInicio)}
+            AND PedidoCispay__r.CreatedDate <= ${dataUtc(f.dataFim, true)}
+            AND PedidoCispay__r.Status__c NOT IN ('Cancelado','Pendente')`;
 }
 
 function classificarPeriodo(data: string, filtros: Filtros): string {
@@ -237,11 +258,25 @@ function corresponde(g: Grupo, p: (typeof PRODUTOS)[number]): boolean {
 }
 
 export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
-  const [registros, metas] = await Promise.all([
+  const [registros, metas, cashbackRegistros] = await Promise.all([
     sfQuery<RegistroSF>(montarSoql(filtros)),
     carregarMetas(),
+    sfQuery<RegistroCashbackSF>(montarSoqlCashback(filtros)),
   ]);
   const grupos = agrupar(registros, filtros);
+
+  const pedidosComCashback = new Set<string>();
+  let cashbackTotal = 0;
+  for (const c of cashbackRegistros) {
+    cashbackTotal += Number(c.Valor__c ?? 0);
+    const idPedido = c.PedidoCispay__r?.Id ?? "";
+    if (idPedido) pedidosComCashback.add(idPedido);
+  }
+  const cashback = {
+    total: Arred(cashbackTotal),
+    pagamentos: cashbackRegistros.length,
+    pedidos: pedidosComCashback.size,
+  };
 
   const linhas: LinhaProduto[] = PRODUTOS.map((p) => {
     const meta = metas.find((m) => normalizar(m.produto) === normalizar(p.nome));
@@ -355,6 +390,7 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
     },
     diario,
     unidades: unidades.slice(0, 10),
+    cashback,
     insights,
   };
 }
