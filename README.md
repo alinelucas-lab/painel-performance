@@ -75,3 +75,9 @@ curl "http://localhost:3000/api/painel"
 ```
 
 Autor dos commits: `Aline Holanda Lucas <alinelucas-lab@users.noreply.github.com>`.
+
+## Documentação completa
+
+O mapeamento técnico e o histórico de decisões do projeto estão em:
+
+**[docs/painel-fechamento-cis.md](docs/painel-fechamento-cis.md)**

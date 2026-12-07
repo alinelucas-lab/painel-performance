@@ -487,6 +487,12 @@ export async function gerarPainel(filtros: Filtros): Promise<DadosPainel> {
   }
   const conversaoGeral = totalAudiencia ? totalVolume / totalAudiencia * 100 : 0;
   insights.push(`Conversão geral: ${conversaoGeral.toFixed(2)}% (${fmtNum(totalVolume)} vendas sobre ${fmtNum(totalAudiencia)} de audiência geral).`);
+  if (cashback.total > 0 && totalFaturamento > 0) {
+    const percentualCashback = (cashback.total / totalFaturamento) * 100;
+    insights.push(
+      `Cashback geral: ${fmtMoeda(cashback.total)} (${percentualCashback.toFixed(2)}% do faturamento).`
+    );
+  }
 
   return {
     atualizadoEm: new Date().toISOString(),

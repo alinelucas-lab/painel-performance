@@ -380,9 +380,13 @@ export default function Home() {
             <Cartao titulo="Conversão geral" valor={porc(dados.totais.conversao)} detalhe={`audiência geral ${num(dados.totais.audiencia)}`} cor={COR.destaque} />
             <Cartao titulo="Ticket médio" valor={moedaCent(dados.totais.ticketMedio)} detalhe="por venda" cor={COR.suave} />
             <Cartao
-              titulo="Total de cashback"
+              titulo="Cashback geral"
               valor={moeda(dados.cashback.total)}
-              detalhe={`${num(dados.cashback.pagamentos)} pagamentos em ${num(dados.cashback.pedidos)} pedidos`}
+              detalhe={`${porc(
+                dados.totais.faturamento > 0
+                  ? (dados.cashback.total / dados.totais.faturamento) * 100
+                  : 0
+              )} do faturamento · ${num(dados.cashback.pagamentos)} pagamentos`}
               cor={COR.primaria}
               onClick={() => setCashbackAberto(true)}
             />
